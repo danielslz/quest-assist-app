@@ -51,6 +51,6 @@ Próximas:
 - 4.4: reduzir a latência da fala inicial (medições em tasks.md).
 - 4.5: velocidade da fala ajustável pelo usuário, inclusive sem enxergar o painel.
 - 4.2: áudio espacial (precisa de .wav). 8: empacotamento/publicação. 8.3b: pendências
-  de privacidade (tradutor sob demanda, HTTPS).
+  de privacidade (HTTPS fora de LAN, captura de tráfego; o tradutor sob demanda já foi feito).
 
 Ver `docs/CONTINUITY.md` para setup de ambiente, Ramalama e teste no device.

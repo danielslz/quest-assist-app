@@ -82,9 +82,10 @@ presença (sem identificação) — conforme LGPD e política de dados da Meta.
 
 O núcleo (objetos, OCR, voz) roda no headset, sem enviar imagens. O envio de um
 frame a um endpoint de LLM só acontece com a **nuvem ativada (opt-in)** e quando
-o usuário pede "Descrever". Ressalvas: o modelo de tradução EN→PT é baixado na
-primeira execução (mesmo offline de resto) e o ML Kit pode enviar diagnósticos
-ao Google. Detalhes, limites e pendências em [`docs/PRIVACY.md`](docs/PRIVACY.md).
+o usuário pede "Descrever". Ressalvas: com a nuvem ligada, o modelo de tradução
+EN→PT é baixado na primeira vez; e o ML Kit (OCR e tradução) pode enviar
+diagnósticos ao Google.
+Detalhes, limites e pendências em [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
 ## Estado
 Validado no Quest 3: câmera (passthrough) → detecção de objetos, OCR e descrição

@@ -71,16 +71,18 @@ disponível e o usuário acionou "Descrever" (botão A ou painel).
 
 Pelo código, estas são as únicas fontes de rede além do endpoint do LLM:
 
-1. **Modelo de tradução EN→PT (ML Kit Translate).** O `SceneTranslator` é criado
-   na abertura do app e chama `downloadModelIfNeeded`. Na **primeira execução** o
-   modelo (~30 MB) é baixado, **mesmo com a nuvem desligada**; depois fica em
-   cache. Nenhum dado do usuário é enviado nesse download. Há também a criação do
-   cliente a cada abertura, o que pode gerar eventos de diagnóstico do ML Kit
-   (item 5).
-   - **Exceção ao "100% offline por padrão" (Requisito 7.4):** a primeira
-     execução exige rede por esse motivo, e o tradutor só é necessário no modo
-     nuvem. Ver "Pendências".
-2. **Diagnóstico do ML Kit** (item 5).
+1. **Modelo de tradução EN→PT (ML Kit Translate).** O `SceneTranslator` só é
+   criado quando a **nuvem está ativa**; com a nuvem desligada ele não existe e
+   nada é baixado, então o modo padrão continua 100% offline (Requisito 7.4).
+   Com a nuvem ligada, o modelo (~30 MB) é baixado na **primeira vez** (exige
+   internet nesse momento) e depois fica em cache. Nenhum dado do usuário é
+   enviado nesse download.
+   - Verificado no Quest 3: após limpar os dados do app com a nuvem desligada, não
+     houve nenhum log do tradutor e a pasta do modelo não foi criada; com a nuvem
+     ligada, o modelo foi baixado na abertura. Isso verifica o comportamento do
+     app, não o tráfego de rede (ver seção 7).
+2. **Diagnóstico do ML Kit** (item 5). O OCR e, com a nuvem ligada, o tradutor
+   usam o ML Kit.
 
 Todo o resto roda localmente: detecção de objetos (MediaPipe, modelo embarcado),
 OCR (ML Kit, versão *bundled* com modelo embarcado) e voz (sherpa-onnx, modelo
@@ -128,8 +130,8 @@ privacidade da publicação.
 
 ## 8. Pendências para publicação
 
-1. **Tradutor sob demanda**: criar o `SceneTranslator` somente quando a nuvem
-   estiver ativa, para restaurar a primeira execução 100% offline (Req. 7.4).
+1. ~~Tradutor sob demanda~~ — feito (8.3b): o `SceneTranslator` só existe com a
+   nuvem ativa.
 2. **HTTPS obrigatório** fora de LAN: remover `usesCleartextTraffic` no build de
    publicação e validar certificado do endpoint.
 3. **Captura de tráfego** para validar a seção 7.

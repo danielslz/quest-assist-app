@@ -52,7 +52,12 @@ class VisualAssistActivity : AppSystemActivity() {
   private lateinit var vision: VisionPipeline
   private lateinit var camera: CameraController
   private val textReader = com.pesquisa.visualassist.vision.TextReader()
-  private val translator = com.pesquisa.visualassist.cloud.SceneTranslator()
+  /**
+   * Tradutor EN→PT: criado só quando a nuvem está ativa (a descrição de cena por
+   * LLM é o único fluxo que o usa). Evita baixar o modelo na 1ª execução com a
+   * nuvem desligada (Req. 7.4). Ver [ensureTranslator].
+   */
+  @Volatile private var translator: com.pesquisa.visualassist.cloud.SceneTranslator? = null
   private lateinit var settings: com.pesquisa.visualassist.settings.SettingsStore
   private lateinit var objectDetector: com.pesquisa.visualassist.vision.ObjectDetector
 
@@ -217,8 +222,16 @@ class VisualAssistActivity : AppSystemActivity() {
       audio.setVerbosity(s.verbosity)
       objectDetector.confidenceThreshold = s.confidenceThreshold
       vision.detectionEnabled = s.objectDetectionEnabled
+      // Nuvem ligada → prepara o tradutor (baixa o modelo na 1ª vez). Desligada →
+      // nada é criado nem baixado.
+      if (s.cloudEnabled) ensureTranslator().prepare()
     }
   }
+
+  /** Cria o tradutor sob demanda (uma única instância). */
+  @Synchronized
+  private fun ensureTranslator(): com.pesquisa.visualassist.cloud.SceneTranslator =
+    translator ?: com.pesquisa.visualassist.cloud.SceneTranslator().also { translator = it }
 
   /**
    * Cena pronta: configura ambiente mínimo (passthrough é habilitado por padrão),
@@ -457,7 +470,7 @@ class VisualAssistActivity : AppSystemActivity() {
     val bitmap = YuvUtils.nv21ToBitmap(frame!!.yuv, frame.width, frame.height)
     describer.describe(
       bitmap,
-      onResult = { desc -> translator.toPortuguese(desc) { speakAndRemember(it) } },
+      onResult = { desc -> ensureTranslator().toPortuguese(desc) { speakAndRemember(it) } },
       onError = { msg ->
         // Em erro de nuvem, cai para o on-device.
         val desc = com.pesquisa.visualassist.cloud.OnDeviceSceneDescriber.describe(
@@ -482,7 +495,7 @@ class VisualAssistActivity : AppSystemActivity() {
     vision.stop()
     audio.shutdown()
     textReader.close()
-    translator.close()
+    translator?.close()
     appScope.cancel()
   }
 

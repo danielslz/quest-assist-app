@@ -6,7 +6,7 @@
 >
 > Projeto de pesquisa — Ciência da Computação. Autor: Daniel Lima.
 
-Última atualização: 2026-11-11 (5.4 presença de pessoas; uso em movimento; pendências 4.4/5.5)
+Última atualização: 2026-12-02 (8.3b: tradutor só com a nuvem ativa)
 
 ---
 
@@ -300,10 +300,11 @@ Legenda: ✅ implementado · 🟡 parcial · ⏳ planejado
   Mode) — limitação do launcher; resolvido ao publicar pela loja Meta.
 - Aviso "nome não disponível" ao **sair pelo botão do controle** do Quest
   (comportamento do Nautilus); sair pelo botão do app não dispara.
-- **Primeira execução exige rede** para baixar o modelo de tradução EN→PT (ML Kit),
-  mesmo com a nuvem desligada, pois o `SceneTranslator` é criado na abertura do
-  app. Exceção ao "100% offline por padrão" (Req. 7.4); correção pendente (tasks
-  8.3b). Demais pontos de privacidade e o que não foi verificado: `docs/PRIVACY.md`.
+- **Com a nuvem ligada, a 1ª execução exige internet** para baixar o modelo de
+  tradução EN→PT (ML Kit, ~30 MB). Sem internet nessa 1ª vez (ex.: endpoint só na
+  LAN), a descrição é falada em inglês. Com a nuvem desligada nada é baixado: o
+  `SceneTranslator` só é criado quando a nuvem está ativa (8.3b). Demais pontos de
+  privacidade e o que não foi verificado: `docs/PRIVACY.md`.
 - **Endpoint de nuvem em HTTP** (`usesCleartextTraffic=true`) no protótipo local;
   não usar fora de uma LAN confiável.
 - **Braço/mão do usuário detectado como "pessoa"** (falso positivo de presença):
