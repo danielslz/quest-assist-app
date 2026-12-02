@@ -60,6 +60,7 @@ class CameraController(
   private lateinit var cameraManager: CameraManager
   private val cameraEyeIds = HashMap<CameraEye, String>()
   private val cameraEyeCharacteristics = HashMap<CameraEye, CameraCharacteristics>()
+  private val allCharacteristics = HashMap<String, CameraCharacteristics>()
   private var chosenCameraId: String? = null
 
   /** Resolução efetivamente selecionada da lista suportada. */
@@ -97,20 +98,27 @@ class CameraController(
       throw RuntimeException("Nenhuma câmera do sistema encontrada")
     }
 
-    // Identifica as câmeras de passthrough via vendor tags Meta (position 0/1).
+    // Identifica as câmeras de passthrough via vendor tags Meta (camera_source=0 e
+    // position 0/1). Ver PassthroughCameraSelector (corrige a escolha no v210).
+    val candidates = ArrayList<PassthroughCameraSelector.Candidate>()
     for (id in cameraManager.cameraIdList) {
-      val characteristics = cameraManager.getCameraCharacteristics(id)
-      val position = runCatching {
-        characteristics.get(CameraCharacteristics.Key(CAMERA_POSITION_KEY, Int::class.java))
+      val characteristics = runCatching { cameraManager.getCameraCharacteristics(id) }
+        .onFailure { Log.w(TAG, "Câmera $id ignorada (características ilegíveis): ${it.message}") }
+        .getOrNull() ?: continue
+      fun tag(name: String): Int? = runCatching {
+        characteristics.get(CameraCharacteristics.Key(name, Int::class.java))
       }.getOrNull()
-      val eye = when (position) {
-        0 -> CameraEye.LEFT
-        1 -> CameraEye.RIGHT
-        else -> CameraEye.UNKNOWN
-      }
-      cameraEyeIds[eye] = id
-      cameraEyeCharacteristics[eye] = characteristics
+      val c = PassthroughCameraSelector.Candidate(id, tag(CAMERA_SOURCE_KEY), tag(CAMERA_POSITION_KEY))
+      Log.i(TAG, "câmera ${c.id}: camera_source=${c.source} position=${c.position}")
+      candidates.add(c)
+      allCharacteristics[id] = characteristics
     }
+    val selected = PassthroughCameraSelector.select(candidates)
+    for ((eye, id) in selected) {
+      cameraEyeIds[eye] = id
+      cameraEyeCharacteristics[eye] = allCharacteristics.getValue(id)
+    }
+    Log.i(TAG, "câmeras de passthrough: $selected")
 
     val id = cameraEyeIds[cameraEye]
       ?: throw RuntimeException("Câmera de passthrough para o olho ${cameraEye.name} não encontrada")

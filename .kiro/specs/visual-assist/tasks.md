@@ -33,13 +33,26 @@
     - _Requisitos: 5.2_
   - [x] 4.3 Testes unitários da fila e do debounce
     - _Requisitos: 5.4_
-  - [ ] 4.4 Reduzir a latência da fala inicial (PRÓXIMA SEMANA)
+  - [~] 4.4 Reduzir a latência da fala inicial (PARCIAL)
     - Medido no Quest (logs `TTS pronto ... carga=` e `fala: N caracteres, síntese=`):
-      carga do modelo de voz 1,9–2,9 s (varia) + 1ª frase de 52 caracteres levou
-      1,34 s para sintetizar (~25 ms/caractere; frase de 84 caracteres: 1,7 s).
-      Total até o 1º áudio ≈ 3,5–4,5 s após o lançamento.
-    - Ideias: frase inicial bem mais curta; sintetizar por frases (tocar a 1ª
-      enquanto sintetiza as seguintes); avaliar `numThreads` do modelo.
+      carga do modelo de voz 1,9–3,1 s (varia); síntese ~20–25 ms/caractere; o
+      tutorial (197 caracteres) leva ~3,7 s para sintetizar antes do 1º som.
+    - [x] Cópia do `espeak-ng-data` (~18 MB, 1ª execução): buffer de 64 KB e cópia
+      atômica (pasta `.tmp` renomeada no fim). Medido: 0,7–0,8 s (3 rodadas). Antes,
+      uma interrupção deixava pasta parcial que passava por válida; VALIDADO no Quest
+      (interrupções em 0,4–1,6 s → só o `.tmp`; reabrir refaz a cópia, 355 arquivos).
+    - [ ] Fala por trechos (`generateWithCallback`) — TENTADA E REVERTIDA (02/12):
+      reduziu o 1º som do tutorial de ~3,7 s para ~0,3 s, mas no Quest a maioria
+      das falas seguintes saía MUDA (AudioFlinger recebia os frames, posição de
+      reprodução não avançava; nenhum erro no log). Causa não identificada. Lições:
+      (a) o JNI exige no callback o método exato `invoke([F)Ljava/lang/Integer;` —
+      lambda Kotlin vira classe sintética só com a ponte genérica → `NoSuchMethodError`
+      e aborto nativo; usar `object : (FloatArray) -> Int`; (b) com buffer grande, o
+      `stop()` cortava o fim da fala; (c) pré-buffer e um AudioTrack por fala não
+      resolveram o mudo. Versão experimental guardada fora do repo (não versionada).
+    - Próximas ideias (não testadas): frase inicial curta separada do tutorial;
+      dividir em frases e sintetizar cada uma com `generate()` (caminho estável);
+      avaliar `numThreads`.
     - _Requisitos: 5.1_
   - [ ] 4.5 Velocidade da fala ajustável pelo usuário (IDEIA — registrada em 11/11)
     - Hoje é fixa: `speed = 0.82f` em `SherpaTtsEngine.speak` (veio de feedback do
@@ -125,6 +138,25 @@
       nuvem, tráfego fora da nuvem (download do modelo de tradução), telemetria
       do ML Kit e o que NÃO foi verificado (tráfego real não capturado).
     - _Requisitos: 7.3_
+  - [x] 8.4 Câmera no Horizon OS v210 (o Quest foi atualizado de v207 no hiato)
+    - Sintoma: "Aguardando câmera..." / "Não consegui acessar a câmera do headset".
+    - Causa 1 (permissão): no v210 a câmera virou `AVATAR_CAMERA` + `HEADSET_CAMERA`.
+      Só com `CAMERA` (que o sistema mapeou para `AVATAR_CAMERA`) o app via apenas a
+      câmera 1 (avatar). Exigir `horizonos.permission.HEADSET_CAMERA`
+      (`hasCameraPermission`); o app agora pede só ela (privilégio mínimo).
+    - Causa 2 (seleção): o v210 expõe câmeras 60 e 70 com `camera_source=3` e
+      `position=0`; o código ignorava o `camera_source` e o olho esquerdo seria
+      sobrescrito. `PassthroughCameraSelector` (puro, 7 testes com valores reais do
+      `dumpsys media.camera`): só `camera_source=0`, primeira por olho vence.
+    - Falha de `initialize()` agora é logada (antes era engolida).
+    - VALIDADO no Quest 3 (v210): câmeras {LEFT=50, RIGHT=51}, 1280x960, detecção ok.
+      A `HEADSET_CAMERA` foi concedida via `adb pm grant` (com autorização).
+    - [ ] PENDENTE: pedido de permissão numa instalação NOVA. Neste aparelho, pedir a
+      `HEADSET_CAMERA` com a `AVATAR_CAMERA` já concedida fazia a janela fechar
+      sozinha (~0,4 s) e voltar "negado". O pedido só da `HEADSET_CAMERA` não foi
+      testado do zero (exige `pm clear`). Caminho manual: Configurações do headset →
+      permissões de apps → câmeras do headset.
+    - _Requisitos: 1.1, 1.2, 1.3_
   - [ ] 8.3b Pendências de privacidade levantadas pela 8.3
     - [x] `SceneTranslator` só é criado quando a nuvem está ativa (antes era criado
       em toda abertura e baixava o modelo na 1ª execução, mesmo offline — Req. 7.4).

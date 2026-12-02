@@ -73,17 +73,33 @@ class SherpaTtsEngine(
     }
   }
 
-  /** espeak-ng-data precisa estar no filesystem; copia de assets se existir. */
+  /**
+   * espeak-ng-data precisa estar no filesystem; copia de assets se existir.
+   *
+   * A cópia (~18 MB) é feita numa pasta temporária e só renomeada no fim: se o app
+   * for fechado no meio da 1ª abertura, não sobra uma pasta parcial que o próximo
+   * start tomaria por válida (o TTS ficaria quebrado até limpar os dados).
+   */
   private fun copyDataDirIfPresent(): String {
     return try {
       val out = context.filesDir.resolve("espeak-ng-data")
       if (!out.exists()) {
         val list = context.assets.list(dataDir) ?: emptyArray()
         if (list.isEmpty()) return "" // modelo não usa espeak (ex.: alguns VITS)
-        copyAssetDir(dataDir, out.absolutePath)
+        val tmp = context.filesDir.resolve("espeak-ng-data.tmp")
+        tmp.deleteRecursively() // sobra de uma cópia interrompida
+        val t0 = SystemClock.elapsedRealtime()
+        copyAssetDir(dataDir, tmp.absolutePath)
+        if (!tmp.renameTo(out)) {
+          tmp.deleteRecursively()
+          Log.e(TAG, "Não foi possível finalizar a cópia do espeak-ng-data")
+          return ""
+        }
+        Log.i(TAG, "espeak-ng-data copiado em ${SystemClock.elapsedRealtime() - t0}ms")
       }
       out.absolutePath
     } catch (e: Exception) {
+      Log.e(TAG, "Falha ao copiar o espeak-ng-data: ${e.message}", e)
       ""
     }
   }
@@ -97,7 +113,7 @@ class SherpaTtsEngine(
       val children = assets.list(srcPath)
       if (children.isNullOrEmpty()) {
         assets.open(srcPath).use { input ->
-          java.io.File(dst, item).outputStream().use { input.copyTo(it) }
+          java.io.File(dst, item).outputStream().use { input.copyTo(it, COPY_BUFFER_BYTES) }
         }
       } else {
         copyAssetDir(srcPath, "$dst/$item")
@@ -184,5 +200,8 @@ class SherpaTtsEngine(
 
   companion object {
     private const val TAG = "VisualAssistTTS"
+
+    /** Buffer da cópia dos assets (o padrão de 8 KB é lento para ~18 MB). */
+    private const val COPY_BUFFER_BYTES = 64 * 1024
   }
 }

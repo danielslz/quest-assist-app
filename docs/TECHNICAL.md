@@ -6,7 +6,7 @@
 >
 > Projeto de pesquisa — Ciência da Computação. Autor: Daniel Lima.
 
-Última atualização: 2026-12-02 (8.3b: tradutor só com a nuvem ativa)
+Última atualização: 2026-12-02 (câmera no Horizon OS v210; cópia segura do espeak; fala por trechos revertida)
 
 ---
 
@@ -89,8 +89,13 @@ direcionais). Todo o processamento essencial é **offline** e **privado**.
 
 ### 3.1 Acesso à câmera de passthrough  ✅
 - `camera/CameraController.kt` — wrapper da Passthrough Camera API (Camera2).
-  Descobre a câmera via vendor tags Meta (`com.meta.extra_metadata.position`),
-  abre sessão, entrega frames YUV_420_888.
+  Lê os vendor tags Meta (`camera_source`, `position`) de cada câmera, abre sessão,
+  entrega frames YUV_420_888.
+- `camera/PassthroughCameraSelector.kt` — escolhe as câmeras de passthrough:
+  só `camera_source=0`, a primeira por olho vence. Necessário no Horizon OS v210,
+  que expõe câmeras extras (60/70) com `position=0`. **Testado.**
+- Permissão: exige `horizonos.permission.HEADSET_CAMERA`. No v210, só `CAMERA`
+  libera apenas a câmera de avatar (ID 1). Ver tasks 8.4.
 - `camera/ResolutionPolicy.kt` — escolhe resolução testada (1280x960); não assume
   a maior disponível (robustez a novas resoluções do OS). **Testado.**
 - `camera/YuvUtils.kt` — conversão YUV→NV21 e NV21→Bitmap (para o MediaPipe).
@@ -309,8 +314,12 @@ Legenda: ✅ implementado · 🟡 parcial · ⏳ planejado
   não usar fora de uma LAN confiável.
 - **Braço/mão do usuário detectado como "pessoa"** (falso positivo de presença):
   filtros por confiança/geometria não separam (ver tasks 5.5). Pendente.
-- **Latência da fala inicial** ≈ 3,5–4,5 s após o lançamento (carga do modelo de
-  voz 1,9–2,9 s + síntese da 1ª frase ~1,3 s). Ver tasks 4.4.
+- **Latência da fala inicial**: carga do modelo de voz 1,9–3,1 s + síntese da 1ª
+  frase (~20–25 ms/caractere; o tutorial, 197 caracteres, ~3,7 s). A fala por
+  trechos reduzia isso, mas deixava falas mudas no Quest e foi revertida (tasks 4.4).
+- **Permissão da câmera em instalação nova (v210)**: o pedido só da
+  `HEADSET_CAMERA` não foi testado do zero; neste aparelho a janela fechou sozinha
+  quando a `AVATAR_CAMERA` já estava concedida. Ver tasks 8.4.
 
 > Nota: o acesso de proprietário do Quest foi resolvido (factory reset +
 > reconfiguração com a conta do desenvolvedor). Todas as features estão
@@ -330,17 +339,19 @@ Lógica pura coberta por JUnit (rodar na `quest-dev`):
 ```bash
 distrobox enter quest-dev -- bash -lc 'cd ~/Projetos/quest-assist-app && ./gradlew :app:testDebugUnitTest'
 ```
-Cobertura atual (62 testes): `ResolutionPolicy`, `DirectionMapper`,
+Cobertura atual (69 testes): `ResolutionPolicy`, `DirectionMapper`,
 `AnnouncementQueue` (prioridade, debounce, TTL, fila cheia),
 `AudioFeedbackManager` (fluxo serial, presença de pessoas), `Settings` (defaults/validação),
 `SceneDescriptionProtocol` (payload/parse), `OnDeviceSceneDescriber` (fallback)
-`ButtonActionMapper` (bit→ação, acessibilidade) e `PersonPresenceTracker` (presença).
+`ButtonActionMapper` (bit→ação, acessibilidade), `PersonPresenceTracker` (presença)
+e `PassthroughCameraSelector` (seleção de câmera no v210).
 
 ## 9. Estrutura do código
 ```
 app/src/main/java/com/pesquisa/visualassist/
   VisualAssistActivity.kt      entrada, ciclo de vida, painel, OCR sob demanda
-  camera/    CameraController, CameraEye, ResolutionPolicy, YuvUtils
+  camera/    CameraController, CameraEye, ResolutionPolicy, YuvUtils,
+             PassthroughCameraSelector (puro)
   vision/    VisionPipeline, ObjectDetector, TextReader (OCR), DirectionMapper,
              Models, OverlayRenderer, DebugFrameState,
              PersonPresence (PersonPresenceTracker, puro)

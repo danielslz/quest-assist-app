@@ -332,13 +332,22 @@ class VisualAssistActivity : AppSystemActivity() {
       startCamera()
     } else {
       audio.announce("Preciso de permissão para usar a câmera.")
-      requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAMERA)
+      // Só a HEADSET_CAMERA (passthrough, privilégio mínimo). No v210, pedir CAMERA
+      // fez o sistema conceder a AVATAR_CAMERA e deixar a HEADSET_CAMERA negada; um
+      // novo pedido depois fechava a janela sozinho. Fluxo de instalação nova ainda
+      // NÃO testado (ver tasks 8.4).
+      requestPermissions(arrayOf(HEADSET_CAMERA), REQ_CAMERA)
     }
   }
 
+  /**
+   * A documentação da Meta diz que CAMERA ou HEADSET_CAMERA basta. No Quest 3 com
+   * Horizon OS v210, porém, só com CAMERA o app enxergava apenas a câmera 1 (avatar),
+   * sem as de passthrough (50/51) → "câmera não encontrada". Por isso exigimos a
+   * HEADSET_CAMERA, que é a permissão específica (e mínima) do passthrough.
+   */
   private fun hasCameraPermission(): Boolean =
-    ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
-      PackageManager.PERMISSION_GRANTED
+    ContextCompat.checkSelfPermission(this, HEADSET_CAMERA) == PackageManager.PERMISSION_GRANTED
 
   override fun onRequestPermissionsResult(
     requestCode: Int,
@@ -347,7 +356,7 @@ class VisualAssistActivity : AppSystemActivity() {
   ) {
     super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     if (requestCode == REQ_CAMERA) {
-      if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+      if (hasCameraPermission()) {
         startCamera()
       } else {
         audio.announce("Permissão negada. Reabra o app para tentar novamente.")
@@ -360,6 +369,8 @@ class VisualAssistActivity : AppSystemActivity() {
     try {
       camera.initialize()
     } catch (e: Exception) {
+      // Registrar a causa: antes ela era engolida e o diagnóstico ficava às cegas.
+      android.util.Log.e("VisualAssist", "Falha ao inicializar a câmera: ${e.message}", e)
       audio.announce("Não consegui acessar a câmera do headset.")
       return
     }
@@ -501,6 +512,8 @@ class VisualAssistActivity : AppSystemActivity() {
 
   companion object {
     private const val REQ_CAMERA = 1001
+    /** Permissão do Horizon OS para as câmeras de passthrough (não existe em Manifest.permission). */
+    private const val HEADSET_CAMERA = "horizonos.permission.HEADSET_CAMERA"
     private const val PREVIEW_INTERVAL_MS = 66L // ~15 fps para o preview de debug
   }
 }

@@ -26,7 +26,7 @@ Auxilia pessoas com deficiência visual: câmera de passthrough → visão compu
 - Não rebaixe as versões fixadas do toolchain/SDK.
 
 ## Estado atual (2026-10-21)
-Núcleo validado no Quest 3 (Horizon OS v207): passthrough + câmera + detecção de
+Núcleo validado no Quest 3 (Horizon OS v210, desde 02/12; antes v207): passthrough + câmera + detecção de
 objetos (voz pt-BR) + OCR sob demanda + descrição de cena via LLM + painel de
 debug + controle acessível por botões.
 
@@ -48,7 +48,8 @@ Próximas:
   `MicrogesturesSystem`/`MicrogestureBits`), reusando `input/AppAction` e o
   `runAction` já prontos. Botões permanecem como alternativa.
 - 5.5: distinguir o próprio braço/mão de pessoas reais (decisão pendente; ver tasks.md).
-- 4.4: reduzir a latência da fala inicial (medições em tasks.md).
+- 4.4 (parcial): latência da fala inicial; a fala por trechos foi revertida (deixava falas mudas).
+- 8.4 (pendente): testar o pedido de `HEADSET_CAMERA` numa instalação nova (v210).
 - 4.5: velocidade da fala ajustável pelo usuário, inclusive sem enxergar o painel.
 - 4.2: áudio espacial (precisa de .wav). 8: empacotamento/publicação. 8.3b: pendências
   de privacidade (HTTPS fora de LAN, captura de tráfego; o tradutor sob demanda já foi feito).

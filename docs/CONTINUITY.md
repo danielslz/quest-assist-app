@@ -42,7 +42,9 @@ Comandos canônicos em `.kiro/steering/build.md`. Regra: `adb` roda no HOST;
 Gradle só dentro de `quest-dev`.
 
 ## 3. Device de teste (Quest 3)
-- Quest 3, Horizon OS v207 (precisa v74+ para a Passthrough Camera API).
+- Quest 3, Horizon OS v210 (atualizado em 12/2026; antes v207). Precisa v74+ para a
+  Passthrough Camera API e, no v210, da permissão `horizonos.permission.HEADSET_CAMERA`
+  (ver tasks 8.4). Atalho de dev: `adb shell pm grant com.pesquisa.visualassist horizonos.permission.HEADSET_CAMERA`.
 - Modo desenvolvedor + depuração USB autorizada. Conferir: `adb devices` (host).
 - Abrir o app pela biblioteca do headset (abrir via `adb am start` pode disparar
   diálogos do OS que atrapalham o launch imersivo — ver `design.md`,
@@ -117,5 +119,12 @@ preservando tema/fonte. Última: `Daniel-15-10-2026.pptx`.
 - Boundary/Guardian interrompia o uso em movimento: resolvido com
   `com.oculus.feature.BOUNDARYLESS_APP` no manifest (ver TECHNICAL 3.10, com ressalva
   de segurança para usuários que não enxergam).
+- Horizon OS v210: só `CAMERA` não libera o passthrough (vira `AVATAR_CAMERA`); câmeras
+  extras 60/70 com `position=0` → filtrar por `camera_source=0`. Ver tasks 8.4.
+- sherpa-onnx `generateWithCallback`: o JNI exige `invoke([F)Ljava/lang/Integer;` no
+  callback (use `object : (FloatArray) -> Int`, não lambda). A fala por trechos deixou
+  falas mudas no Quest e foi revertida; ver tasks 4.4 antes de tentar de novo.
+- Ao checar crash nativo: leia `adb logcat -b crash` (aparece como `Fatal signal`,
+  não `FATAL EXCEPTION`).
 - Filtro por confiança/geometria NÃO separa o braço do usuário de uma pessoa real
   (COCO "person"): não repetir; ver tasks 5.5 e o log `pessoa conf=...`.

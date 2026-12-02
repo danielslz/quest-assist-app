@@ -49,7 +49,11 @@ Planejadas ⏳
 - Ambiente/convenções/build: [`.kiro/steering/`](.kiro/steering/)
 
 ## Requisitos de runtime
-- Meta Quest 3 / 3S com Horizon OS **v74+** (Passthrough Camera API)
+- Meta Quest 3 / 3S com Horizon OS **v74+** (Passthrough Camera API); validado no **v210**
+- Permissão **"câmeras do headset"** (`horizonos.permission.HEADSET_CAMERA`). No v210,
+  só a permissão de câmera comum libera apenas a câmera de avatar, e o app não abre a
+  câmera. Se a janela de permissão não aparecer, conceda pelas configurações do headset
+  (ou, em desenvolvimento, `adb shell pm grant com.pesquisa.visualassist horizonos.permission.HEADSET_CAMERA`).
 - Conta de desenvolvedor Meta + modo desenvolvedor ativo no headset
 
 ## Ambiente de desenvolvimento (Aurora/uBlue imutável)
